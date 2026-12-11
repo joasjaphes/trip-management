@@ -1,7 +1,8 @@
 {
     "server": {
-        "url": "/api",
+        "url3": "/api",
         "url2": "https://triptrucks.mosheltec.com/api",
+        "url": "https://jokamo.tripstruck.com/api",
         "url1": "http://localhost:3000/api",
         "imageUrl": "http://localhost:3000"
     },

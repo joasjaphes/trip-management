@@ -14,6 +14,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { DeleteConfirmDialog } from '../../../shared/components/delete-confirm-dialog/delete-confirm-dialog';
 import moment from 'moment';
+import ro from '@angular/common/locales/ro';
 
 export type ExpenseDraft = {
     id: string;
@@ -249,7 +250,7 @@ export class TripExpensesManage {
 
         const childCategories = this.getChildCategories(categoryId);
         console.log('Child categories for parent', rowId, childCategories);
-        for(const child of childCategories) {
+        for (const child of childCategories) {
             const payload = this.createExpenseRow(child.id, rowId);
             console.log('Adding child expense row for parent category change:', payload);
             this.expenseRows.update((rows) => [...rows, payload]);
@@ -342,6 +343,18 @@ export class TripExpensesManage {
         this.expenseRows.update((rows) =>
             rows.map((row) => (row.id === rowId ? { ...row, [field]: value } : row))
         );
+        if (field === 'amount') {
+            const child = this.expenseRows().find(row => row.id == rowId);
+            this.recalculateParentRowAmount(child.parentId);
+        }
+    }
+
+    recalculateParentRowAmount(parentId) {
+        let childRows = this.expenseRows().filter(row => row.parentId == parentId);
+        const parentAmount = childRows.reduce((sum, row) => sum + parseFloat('' + row.amount), 0);
+        this.expenseRows.update((rows) =>
+            rows.map((row) => (row.id === parentId ? { ...row, amount: parentAmount + '' } : row))
+        )
     }
 
     toDateValue(value: string | undefined): Date | null {
@@ -503,7 +516,7 @@ export class TripExpensesManage {
                 rowsToSave.map((row) => {
                     const parsedAmount = row.amount ? Number(row.amount) : undefined;
                     const amount = parsedAmount !== undefined && !Number.isNaN(parsedAmount) ? parsedAmount : undefined;
-                    
+
 
                     if (row.expenseRecordId) {
                         return this.tripExpenseService.update(row.expenseRecordId, {

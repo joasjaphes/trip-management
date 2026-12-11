@@ -1,5 +1,5 @@
 import { Component, input, output, computed, signal, inject, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { Trip, TripExpense, TripStatus } from '../../../models/trip.model';
 import { ExpenseCategoryService } from '../../../services/expense-category.service';
 import { FileUploadService } from '../../../services/file-upload.service';
@@ -10,7 +10,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 @Component({
   selector: 'app-trip-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDatepickerModule, MatNativeDateModule],
+  imports: [CommonModule, FormsModule, MatDatepickerModule, MatNativeDateModule, DecimalPipe],
   templateUrl: './trip-detail.html'
 })
 export class TripDetail {
@@ -43,8 +43,12 @@ export class TripDetail {
     return !!this.tripEndDate && !this.completing() && !this.completionDocumentUploading();
   });
 
+  parentExpenses = computed(()=> {
+    return this.trip()?.expenses.filter(expense => !expense.parentId)
+  });
+
   totalExpenses = computed(() => {
-    return (this.trip()?.expenses || []).reduce((sum, expense) => sum + expense.amount, 0);
+    return (this.parentExpenses() || []).reduce((sum, expense) => sum + parseFloat('' + expense.amount), 0);
   });
 
   getChildExpenses(parentId: string): TripExpense[] {
@@ -125,6 +129,7 @@ export class TripDetail {
   }
 
   async ngOnInit() {
+    console.log('trip expenses', this.parentExpenses());
     await this.expenseCategoryService.getAll();
   }
 
