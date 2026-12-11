@@ -9,6 +9,7 @@ import { ActionPermision, DataTable, TableConfig } from '../../../shared/compone
 import { Layout } from '../../../shared/components/layout/layout';
 import { InvoiceReceiptsManage } from './invoice-receipts-manage/invoice-receipts-manage';
 import { InvoiceView } from '../../../shared/components/invoice-view/invoice-view';
+import { withInvoiceStyles } from '../../../shared/components/invoice-view/invoice-styles';
 import { InvoiceReceiptService } from '../../../services/invoice-receipt.service';
 import { CompanyProfileService } from '../../../services/company-profile.service';
 import { Placeholder } from '../../../shared/components/placeholder/placeholder';
@@ -338,50 +339,6 @@ export class Invoicing implements OnInit {
     this.formDescription.set('');
   }
 
-  calculateLoss(trip: Trip | undefined): number | null {
-    if (!trip?.offloadedQuantity || !trip?.loadedQuantity) {
-      return null;
-    }
-    return trip.offloadedQuantity - trip.loadedQuantity;
-  }
-
-  calculateAllowableLoss(trip: Trip | undefined): number {
-    return (trip?.cargoType?.allowableLoss ) ?? 0;
-  }
-
-  calculateNetLoss(trip: Trip | undefined): number | null {
-    const loss = this.calculateLoss(trip);
-    if (loss === null) return null;
-    if(Math.abs(loss) <= Math.abs(this.calculateAllowableLoss(trip))) {
-      return 0;
-    }
-    return loss + (Math.abs(this.calculateAllowableLoss(trip)));
-  }
-
-  calculateChargeableLoss(trip: Trip | undefined): number | null {
-    const netLoss = this.calculateNetLoss(trip);
-    if (netLoss === null || !trip?.ratePerUnit) {
-      return null;
-    }
-    return (trip.ratePerUnit * netLoss) / 1000;
-  }
-
-  calculateTripTotal(trip: Trip | undefined): number {
-    if (!trip) return 0;
-    const chargeableLoss = this.calculateChargeableLoss(trip) ?? 0;
-    return (trip.income ?? 0) + chargeableLoss;
-  }
-
-  calculateInvoiceTotalForLitres(invoice: Invoice | undefined): number {
-    if (!invoice?.trips) return 0;
-    return invoice.trips.reduce((sum, trip) => sum + this.calculateTripTotal(trip), 0);
-  }
-
-  calculateTotalChargeableLoss(invoice: Invoice | undefined): number {
-    if (!invoice?.trips) return 0;
-    return invoice.trips.reduce((sum, trip) => sum + (this.calculateChargeableLoss(trip) ?? 0), 0);
-  }
-
   async onReceiptsSaved() {
     const selectedInvoiceId = this.selectedInvoice()?.id;
     await Promise.all([this.invoiceService.getAll(), this.invoiceReceiptService.getAll()]);
@@ -638,7 +595,7 @@ export class Invoicing implements OnInit {
       }
     });
 
-    this.openPrintWindow(`Invoice ${invoice.invoiceNumber || invoice.id}`, clone.innerHTML);
+    this.openPrintWindow(`Invoice ${invoice.invoiceNumber || invoice.id}`, withInvoiceStyles(clone.innerHTML));
   }
 
   printReceipt(receipt: any) {
